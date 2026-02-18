@@ -29,12 +29,13 @@ def create_roadmap(db: Session, roadmap_data: RoadmapCreate, user_id: int):
     db.refresh(db_roadmap)
     return db_roadmap
 
-def create_roadmap_from_ai(db: Session, goal: str, generated: GeneratedRoadmap, user_id: int):
+def create_roadmap_from_ai(db: Session, goal: str, generated: GeneratedRoadmap, user_id: int, domain: str = None):
     """Create a roadmap from AI-generated data"""
     db_roadmap = Roadmap(
         goal=goal,
         duration_weeks=generated.duration_weeks,
-        user_id=user_id
+        user_id=user_id,
+        domain=domain
     )
     db.add(db_roadmap)
     db.flush()

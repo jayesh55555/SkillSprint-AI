@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from app.db.base import get_db
 from app.core.deps import get_current_user
 from app.models.user import User
@@ -16,12 +16,17 @@ def toggle_week_completion(
     current_user: User = Depends(get_current_user)
 ):
     """Toggle completion status for a week"""
-    # Verify week belongs to user's roadmap
-    week = db.query(WeekPlan).filter(WeekPlan.id == week_id).first()
+    # Verify week belongs to user's roadmap (eagerly load roadmap)
+    week = db.query(WeekPlan).options(joinedload(WeekPlan.roadmap)).filter(WeekPlan.id == week_id).first()
     if not week:
         raise HTTPException(status_code=404, detail="Week not found")
     
-    if week.roadmap.user_id != current_user.id:
+    # Access roadmap to ensure it's loaded
+    roadmap = week.roadmap
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Roadmap not found")
+    
+    if roadmap.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to modify this week")
     
     try:
@@ -39,12 +44,17 @@ def get_week_status(
     current_user: User = Depends(get_current_user)
 ):
     """Get completion status for a specific week"""
-    # Verify week belongs to user's roadmap
-    week = db.query(WeekPlan).filter(WeekPlan.id == week_id).first()
+    # Verify week belongs to user's roadmap (eagerly load roadmap)
+    week = db.query(WeekPlan).options(joinedload(WeekPlan.roadmap)).filter(WeekPlan.id == week_id).first()
     if not week:
         raise HTTPException(status_code=404, detail="Week not found")
     
-    if week.roadmap.user_id != current_user.id:
+    # Access roadmap to ensure it's loaded
+    roadmap = week.roadmap
+    if not roadmap:
+        raise HTTPException(status_code=404, detail="Roadmap not found")
+    
+    if roadmap.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to access this week")
     
     try:

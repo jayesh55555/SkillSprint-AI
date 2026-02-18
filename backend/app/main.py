@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
-from app.api import roadmaps, ai, weeks, share, auth
+from app.api import roadmaps, ai, weeks, share, auth, recommendations
 
 app = FastAPI(
     title="SkillSprint AI API",
@@ -24,6 +24,7 @@ app.include_router(roadmaps.router)
 app.include_router(ai.router)
 app.include_router(weeks.router)
 app.include_router(share.router)
+app.include_router(recommendations.router)
 
 @app.get("/")
 async def root():

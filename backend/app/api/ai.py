@@ -2,12 +2,15 @@ from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from app.services.openai_service import generate_clarifying_questions, generate_roadmap
+from app.services.domain_detector import detect_domain_with_ai
 from app.schemas.ai import GenerateRoadmapRequest, GenerateRoadmapResponse
 from app.crud import roadmap as roadmap_crud
 from app.db.base import get_db
 from app.core.deps import get_current_user
 from app.models.user import User
+import logging
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/ai", tags=["ai"])
 
 class ClarifyRequest(BaseModel):
@@ -42,11 +45,16 @@ async def generate_roadmap_endpoint(
         raise HTTPException(status_code=400, detail="Duration must be between 1 and 52 weeks")
     
     try:
+        # Detect domain using AI
+        logger.info(f"Detecting domain for goal: {request.goal}")
+        domain = detect_domain_with_ai(request.goal)
+        logger.info(f"Detected domain: {domain}")
+        
         # Generate roadmap using OpenAI
         generated = await generate_roadmap(request.goal, request.answers, request.duration_weeks)
         
-        # Save to database with user_id
-        db_roadmap = roadmap_crud.create_roadmap_from_ai(db, request.goal, generated, current_user.id)
+        # Save to database with user_id and detected domain
+        db_roadmap = roadmap_crud.create_roadmap_from_ai(db, request.goal, generated, current_user.id, domain)
         
         # Format response
         return GenerateRoadmapResponse(
@@ -58,4 +66,5 @@ async def generate_roadmap_endpoint(
         )
         
     except Exception as e:
+        logger.error(f"Failed to generate roadmap: {e}")
         raise HTTPException(status_code=500, detail=f"Failed to generate roadmap: {str(e)}")

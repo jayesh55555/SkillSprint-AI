@@ -10,6 +10,7 @@ class Roadmap(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     goal = Column(Text, nullable=False)
+    domain = Column(String, nullable=True, index=True)  # AI-detected domain
     duration_weeks = Column(Integer, nullable=False)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     public_id = Column(String, unique=True, index=True, nullable=True)
